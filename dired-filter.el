@@ -609,11 +609,12 @@ STACK is a filter stack with the format of `dired-filter-stack'."
 Do you want to apply the filters without reverting (this might provide incorrect results in some situations)?"))))
           (revert-buffer)
         (dired-filter--apply)))
-    (if (and dired-filter-mode
-             dired-filter-show-filters
-             dired-filter-stack)
-        (add-to-list 'header-line-format '("" dired-filter-header-line-format) t)
-      (setq header-line-format (--remove (equal it '("" dired-filter-header-line-format)) header-line-format)))
+    (when (listp header-line-format)
+      (if (and dired-filter-mode
+               dired-filter-show-filters
+               dired-filter-stack)
+          (add-to-list 'header-line-format '("" dired-filter-header-line-format) t)
+	(setq header-line-format (--remove (equal it '("" dired-filter-header-line-format)) header-line-format))))
     (when file-name
       (dired-utils-goto-line file-name))))
 
@@ -1402,10 +1403,13 @@ popping the stack and then re-inserting the filters again."
           (-when-let (parent (cdr (--first (f-same? (f-parent default-directory) (car it)) dired-buffers)))
             (setq dired-filter-stack (with-current-buffer parent dired-filter-stack))))
         (if (and dired-filter-show-filters
-                 dired-filter-stack)
+                 dired-filter-stack
+		 (listp header-line-format))
             (add-to-list 'header-line-format '("" dired-filter-header-line-format) t))
         (dired-filter--apply))
-    (setq header-line-format (--remove (equal it '("" dired-filter-header-line-format)) header-line-format))
+    (when (listp header-line-format)
+      (setq header-line-format
+	    (--remove (equal it '("" dired-filter-header-line-format)) header-line-format)))
     (revert-buffer)))
 
 (add-hook 'dired-after-readin-hook 'dired-filter--apply t)
